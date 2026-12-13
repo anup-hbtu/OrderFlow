@@ -1,5 +1,8 @@
 
 services:
+  # ==========================================
+  # PostgreSQL Database
+  # ==========================================
   postgres:
     image: pgvector/pgvector:pg16
     container_name: orderflow-postgres
@@ -25,5 +28,54 @@ services:
       retries: 5
       start_period: 10s
 
+  # ==========================================
+  # Prometheus Monitoring
+  # ==========================================
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    container_name: orderflow-prometheus
+    restart: unless-stopped
+
+    ports:
+      - "9090:9090"
+
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - orderflow_prometheus_data:/prometheus
+
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.enable-lifecycle"
+
+    depends_on:
+      - postgres
+
+  # ==========================================
+  # Grafana Visualization
+  # ==========================================
+  grafana:
+    image: grafana/grafana:13.4.0
+    container_name: orderflow-grafana
+    restart: unless-stopped
+
+    ports:
+      - "3000:3000"
+
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD is required}
+
+    volumes:
+      - orderflow_grafana_data:/var/lib/grafana
+
+    depends_on:
+      - prometheus
+
+# ==========================================
+# Persistent Docker Volumes
+# ==========================================
 volumes:
   orderflow_postgres_data:
+  orderflow_prometheus_data:
+  orderflow_grafana_data:
