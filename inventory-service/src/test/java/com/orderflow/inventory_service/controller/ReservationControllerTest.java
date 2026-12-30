@@ -5,6 +5,8 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import java.util.UUID;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -26,6 +28,8 @@ class ReservationControllerTest {
     @MockitoBean
     private InventoryService inventoryService;
 
+    private static final UUID ORDER_UUID =
+            UUID.fromString("01c2614d-92d8-4d9e-ae28-cd674a65b914");
 
     // --------------------------------------------------
     // 1. CREATE RESERVATION SUCCESSFULLY
@@ -35,29 +39,29 @@ class ReservationControllerTest {
     void shouldCreateReservationSuccessfully() throws Exception {
 
         InventoryReservation reservation =
-                new InventoryReservation(1001L, 101L, 10L);
+                new InventoryReservation(ORDER_UUID, 101L, 10L);
 
-        when(inventoryService.reserveStock(1001L, 101L, 10L))
+        when(inventoryService.reserveStock(ORDER_UUID, 101L, 10L))
                 .thenReturn(reservation);
 
         mockMvc.perform(post("/api/inventory/reservations")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {
-                            "orderId": 1001,
+                            "orderId": "01c2614d-92d8-4d9e-ae28-cd674a65b914",
                             "productId": 101,
                             "quantity": 10
                         }
                         """))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.orderId").value(1001))
+                .andExpect(jsonPath("$.orderId").isEmpty())
+                .andExpect(jsonPath("$.orderUuid").value(ORDER_UUID.toString()))
                 .andExpect(jsonPath("$.productId").value(101))
                 .andExpect(jsonPath("$.quantity").value(10))
                 .andExpect(jsonPath("$.status").value("RESERVED"));
 
-        verify(inventoryService).reserveStock(1001L, 101L, 10L);
+        verify(inventoryService).reserveStock(ORDER_UUID, 101L, 10L);
     }
-
 
     // --------------------------------------------------
     // 2. CONFIRM RESERVATION SUCCESSFULLY
@@ -66,6 +70,7 @@ class ReservationControllerTest {
     @Test
     void shouldConfirmReservationSuccessfully() throws Exception {
 
+        // Legacy reservation is deliberately retained in this test.
         InventoryReservation reservation =
                 new InventoryReservation(1001L, 101L, 10L);
 
@@ -78,13 +83,13 @@ class ReservationControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").isEmpty())
                 .andExpect(jsonPath("$.orderId").value(1001))
+                .andExpect(jsonPath("$.orderUuid").isEmpty())
                 .andExpect(jsonPath("$.productId").value(101))
                 .andExpect(jsonPath("$.status").value("CONFIRMED"))
                 .andExpect(jsonPath("$.quantity").value(10));
 
         verify(inventoryService).confirmReservation(501L);
     }
-
 
     // --------------------------------------------------
     // 3. RELEASE RESERVATION SUCCESSFULLY
@@ -94,7 +99,7 @@ class ReservationControllerTest {
     void shouldReleaseReservationSuccessfully() throws Exception {
 
         InventoryReservation reservation =
-                new InventoryReservation(1001L, 101L, 10L);
+                new InventoryReservation(ORDER_UUID, 101L, 10L);
 
         reservation.release();
 
@@ -103,12 +108,12 @@ class ReservationControllerTest {
 
         mockMvc.perform(post("/api/inventory/reservations/501/release"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.orderUuid").value(ORDER_UUID.toString()))
                 .andExpect(jsonPath("$.status").value("RELEASED"))
                 .andExpect(jsonPath("$.quantity").value(10));
 
         verify(inventoryService).releaseReservation(501L);
     }
-
 
     // --------------------------------------------------
     // 4. RESERVATION NOT FOUND
@@ -130,7 +135,6 @@ class ReservationControllerTest {
         verify(inventoryService).confirmReservation(999L);
     }
 
-
     // --------------------------------------------------
     // 5. INSUFFICIENT STOCK
     // --------------------------------------------------
@@ -138,7 +142,7 @@ class ReservationControllerTest {
     @Test
     void shouldReturn409WhenStockIsInsufficient() throws Exception {
 
-        when(inventoryService.reserveStock(1001L, 101L, 100L))
+        when(inventoryService.reserveStock(ORDER_UUID, 101L, 100L))
                 .thenThrow(new InsufficientStockException(
                         "Insufficient stock for product ID: 101"));
 
@@ -146,7 +150,7 @@ class ReservationControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {
-                            "orderId": 1001,
+                            "orderId": "01c2614d-92d8-4d9e-ae28-cd674a65b914",
                             "productId": 101,
                             "quantity": 100
                         }
@@ -156,9 +160,8 @@ class ReservationControllerTest {
                 .andExpect(jsonPath("$.message")
                         .value("Insufficient stock for product ID: 101"));
 
-        verify(inventoryService).reserveStock(1001L, 101L, 100L);
+        verify(inventoryService).reserveStock(ORDER_UUID, 101L, 100L);
     }
-
 
     // --------------------------------------------------
     // 6. RESERVATION QUANTITY VALIDATION
@@ -172,7 +175,7 @@ class ReservationControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {
-                            "orderId": 1001,
+                            "orderId": "01c2614d-92d8-4d9e-ae28-cd674a65b914",
                             "productId": 101,
                             "quantity": 0
                         }
@@ -184,7 +187,6 @@ class ReservationControllerTest {
 
         verifyNoInteractions(inventoryService);
     }
-
 
     // --------------------------------------------------
     // 7. MALFORMED JSON
@@ -198,7 +200,7 @@ class ReservationControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {
-                            "orderId": 1001,
+                            "orderId": "01c2614d-92d8-4d9e-ae28-cd674a65b914",
                             "productId": 101,
                             "quantity":
                         }
@@ -213,7 +215,6 @@ class ReservationControllerTest {
 
         verifyNoInteractions(inventoryService);
     }
-
 
     // --------------------------------------------------
     // 8. CONFIRM ALREADY CONFIRMED RESERVATION
@@ -237,7 +238,6 @@ class ReservationControllerTest {
         verify(inventoryService).confirmReservation(501L);
     }
 
-
     // --------------------------------------------------
     // 9. RELEASE ALREADY RELEASED RESERVATION
     // --------------------------------------------------
@@ -259,7 +259,6 @@ class ReservationControllerTest {
 
         verify(inventoryService).releaseReservation(501L);
     }
-
 
     // --------------------------------------------------
     // 10. INVALID RESERVATION ID

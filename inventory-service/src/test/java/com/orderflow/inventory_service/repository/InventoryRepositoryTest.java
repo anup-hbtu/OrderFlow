@@ -12,10 +12,10 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import com.orderflow.inventory_service.entity.Inventory;
 
 @DataJpaTest(properties = {
-	    "spring.flyway.enabled=false",
-	    "spring.jpa.hibernate.ddl-auto=create-drop",
-	    "spring.jpa.properties.hibernate.hbm2ddl.create_namespaces=true"
-	})
+        "spring.flyway.enabled=false",
+        "spring.jpa.hibernate.ddl-auto=create-drop",
+        "spring.jpa.properties.hibernate.hbm2ddl.create_namespaces=true"
+})
 class InventoryRepositoryTest {
 
     @Autowired

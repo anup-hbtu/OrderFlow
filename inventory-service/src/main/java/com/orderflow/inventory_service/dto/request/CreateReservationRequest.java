@@ -1,14 +1,15 @@
 
 package com.orderflow.inventory_service.dto.request;
 
+import java.util.UUID;
+
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
 public class CreateReservationRequest {
 
     @NotNull(message = "Order ID is required")
-    @Positive(message = "Order ID must be greater than zero")
-    private Long orderId;
+    private UUID orderId;
 
     @NotNull(message = "Product ID is required")
     @Positive(message = "Product ID must be greater than zero")
@@ -21,17 +22,21 @@ public class CreateReservationRequest {
     public CreateReservationRequest() {
     }
 
-    public CreateReservationRequest(Long orderId, Long productId, Long quantity) {
+    public CreateReservationRequest(
+            UUID orderId,
+            Long productId,
+            Long quantity) {
+
         this.orderId = orderId;
         this.productId = productId;
         this.quantity = quantity;
     }
 
-    public Long getOrderId() {
+    public UUID getOrderId() {
         return orderId;
     }
 
-    public void setOrderId(Long orderId) {
+    public void setOrderId(UUID orderId) {
         this.orderId = orderId;
     }
 

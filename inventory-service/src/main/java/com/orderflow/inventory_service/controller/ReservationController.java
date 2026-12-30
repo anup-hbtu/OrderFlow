@@ -26,7 +26,10 @@ public class ReservationController {
         this.inventoryService = inventoryService;
     }
 
-    // Reserve stock
+    // ---------------------------------------------------------
+    // RESERVE STOCK
+    // ---------------------------------------------------------
+
     @PostMapping
     public ResponseEntity<ReservationResponse> reserveStock(
             @Valid @RequestBody CreateReservationRequest request) {
@@ -35,14 +38,18 @@ public class ReservationController {
                 inventoryService.reserveStock(
                         request.getOrderId(),
                         request.getProductId(),
-                        request.getQuantity());
+                        request.getQuantity()
+                );
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(ReservationResponse.fromEntity(reservation));
     }
 
-    // Confirm reservation
+    // ---------------------------------------------------------
+    // CONFIRM RESERVATION
+    // ---------------------------------------------------------
+
     @PostMapping("/{reservationId}/confirm")
     public ResponseEntity<ReservationResponse> confirmReservation(
             @PathVariable("reservationId") Long reservationId) {
@@ -51,10 +58,14 @@ public class ReservationController {
                 inventoryService.confirmReservation(reservationId);
 
         return ResponseEntity.ok(
-                ReservationResponse.fromEntity(reservation));
+                ReservationResponse.fromEntity(reservation)
+        );
     }
 
-    // Release reservation
+    // ---------------------------------------------------------
+    // RELEASE RESERVATION
+    // ---------------------------------------------------------
+
     @PostMapping("/{reservationId}/release")
     public ResponseEntity<ReservationResponse> releaseReservation(
             @PathVariable("reservationId") Long reservationId) {
@@ -63,6 +74,7 @@ public class ReservationController {
                 inventoryService.releaseReservation(reservationId);
 
         return ResponseEntity.ok(
-                ReservationResponse.fromEntity(reservation));
+                ReservationResponse.fromEntity(reservation)
+        );
     }
 }

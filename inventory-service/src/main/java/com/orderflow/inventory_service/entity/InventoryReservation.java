@@ -2,6 +2,7 @@
 package com.orderflow.inventory_service.entity;
 
 import java.time.OffsetDateTime;
+import java.util.UUID;
 
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -25,8 +26,14 @@ public class InventoryReservation {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "order_id", nullable = false)
+    // Legacy numeric Order ID.
+    // Existing historical reservations continue using this column.
+    @Column(name = "order_id")
     private Long orderId;
+
+    // New UUID-based Order ID from Order Service.
+    @Column(name = "order_uuid")
+    private UUID orderUuid;
 
     @Column(name = "product_id", nullable = false)
     private Long productId;
@@ -50,8 +57,17 @@ public class InventoryReservation {
         // Required by JPA
     }
 
+    // Constructor for legacy numeric Order IDs.
     public InventoryReservation(Long orderId, Long productId, Long quantity) {
         this.orderId = orderId;
+        this.productId = productId;
+        this.quantity = quantity;
+        this.status = ReservationStatus.RESERVED;
+    }
+
+    // Constructor for new UUID-based Order IDs.
+    public InventoryReservation(UUID orderUuid, Long productId, Long quantity) {
+        this.orderUuid = orderUuid;
         this.productId = productId;
         this.quantity = quantity;
         this.status = ReservationStatus.RESERVED;
@@ -63,6 +79,10 @@ public class InventoryReservation {
 
     public Long getOrderId() {
         return orderId;
+    }
+
+    public UUID getOrderUuid() {
+        return orderUuid;
     }
 
     public Long getProductId() {
@@ -86,6 +106,7 @@ public class InventoryReservation {
     }
 
     public void confirm() {
+
         if (this.status != ReservationStatus.RESERVED) {
             throw new IllegalStateException(
                 "Only RESERVED reservations can be confirmed"
@@ -96,6 +117,7 @@ public class InventoryReservation {
     }
 
     public void release() {
+
         if (this.status != ReservationStatus.RESERVED) {
             throw new IllegalStateException(
                 "Only RESERVED reservations can be released"
